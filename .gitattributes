@@ -1,0 +1,6 @@
+# Store every text file with LF line endings, whatever the computer.
+* text=auto eol=lf
+
+# Windows scripts need CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf

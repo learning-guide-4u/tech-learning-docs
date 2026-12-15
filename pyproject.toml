@@ -1,0 +1,61 @@
+[project]
+name = "lda"
+version = "0.1.0"
+description = "Local Desktop Agent: the backend and agent layer of a private desktop assistant"
+readme = "README.md"
+requires-python = ">=3.12.10,<3.13"
+# Packages the application needs. Each build step adds the ones it uses.
+dependencies = []
+
+[dependency-groups]
+# Tools for developers. They are not installed for someone who only runs the app.
+dev = [
+    "mypy==2.4.1",
+    "pip-audit==2.10.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.7",
+]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lda"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+# A warning fails the test, so problems are fixed while they are small.
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["lda"]
+branch = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Errors, unused code, import order, likely bugs, modern syntax, simpler code.
+# TID251 is the list of banned functions below.
+select = ["E", "F", "I", "B", "UP", "SIM", "TID251"]
+
+# Only lda/clock.py may read the time, so that tests can replace it.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.datetime.now".msg = "Use lda.clock.now()"
+"datetime.datetime.utcnow".msg = "Use lda.clock.now()"
+"datetime.datetime.today".msg = "Use lda.clock.now()"
+"datetime.date.today".msg = "Use lda.clock.now()"
+"time.time".msg = "Use lda.clock.now()"
+"time.monotonic".msg = "Use lda.clock.monotonic()"
+"time.perf_counter".msg = "Use lda.clock.monotonic()"
+
+[tool.ruff.lint.per-file-ignores]
+"src/lda/clock.py" = ["TID251"]
+
+[tool.mypy]
+strict = true
+files = ["src", "scripts", "tests"]

@@ -1,4 +1,3 @@
-@'
 # Secrets
 .env
 .env.*
@@ -30,4 +29,3 @@ htmlcov/
 # Editors
 .idea/
 .vscode/
-'@ | Set-Content .gitignore -Encoding ascii
