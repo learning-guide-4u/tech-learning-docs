@@ -253,7 +253,7 @@ Think of a coat check. The coat has a ticket, and you keep the other half:
 
 1. Why is the ID in two places?
 2. The drive letter changes from `E:` to `F:`. What must Priya do, and why does the app then accept the folder?
-3. Why do we warn about OneDrive instead of refusing it?
+3. Why do we warn about OneDrive instead of refusing it, but refuse the home folder as data folder?
 4. Why write a temporary file first?
 
 ## Step 5. Logs
@@ -341,7 +341,7 @@ changed? ─> the same on two looks? ─> all correct? ─> swap all live settin
 - **Live or restart.** Changing `storage.data_dir` while files are open would split the data over two folders. So it waits, and the log says "Restart to apply".
 - **One swap.** The settings never change halfway through. Code asks for `manager.current` each time and gets either all old or all new values.
 
-`settings/writer.py` saves. It checks the new value, changes only that line, keeps your comments, and checks the whole file again before saving. If someone else saved at the same moment, it starts again with their version, so nothing is lost.
+`settings/writer.py` saves. It checks the new value, changes only that line, keeps your comments, and checks the whole file again before saving. Only one program at a time may save: `one_at_a_time()` in `files.py` works like the lock on a fitting room. A text editor does not know our lock, so just before saving we also check that the file is still the one we read.
 
 ### Check yourself
 

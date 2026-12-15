@@ -90,6 +90,7 @@ Modules may only import from those above them in the list of steps in section 4.
 ├── config.toml                  ordinary settings
 ├── .env                         secrets only
 ├── state.json                   which data folder we expect
+├── lda.lock                     lets one program at a time change these files
 └── data\                        default data folder, changeable with storage.data_dir
     ├── .lda-data.json           identity file
     ├── logs\
@@ -186,6 +187,7 @@ Environment variables and `.env` are read once at startup. If a higher source hi
 | Expected data not there | Stop: "Is the drive connected?" Never create an empty replacement |
 | Folder with a different ID | Stop and ask the user to confirm with `lda init --use-existing` |
 | Folder that holds other files but has no ID | Stop and suggest an empty folder, so our files never mix with the user's |
+| Folder that is home, or contains it | Stop, because the keys would move with the data (D29) |
 | Damaged identity file | Stop. `lda init --use-existing` repairs it |
 | Folder made by a newer version of the app | Stop: "Update the app" |
 | Expected data is lost for good | `lda init --new-data` starts again with an empty folder |

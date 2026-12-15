@@ -18,7 +18,7 @@ from lda import cli, clock, observability
 from lda.observability import Cost
 from lda.observability.reader import list_runs
 from lda.settings.loader import load_settings
-from lda.settings.model import SETTINGS
+from lda.settings.model import SETTINGS, value_of
 from lda.storage.location import open_data_folder
 
 
@@ -45,6 +45,15 @@ def test_init_creates_everything_once(isolated_home: Path) -> None:
     assert lda("init").output.count("Kept") == 2
     assert (isolated_home / ".env").read_text() == before
     assert "Everything is fine" in lda("doctor").output
+
+
+def test_a_home_folder_that_cannot_be_made_is_explained(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "file").write_text("")
+    monkeypatch.setenv("LDA_HOME", str(tmp_path / "file"))
+    for words in (["init"], ["doctor"], ["config", "set", "logging.level", "DEBUG"]):
+        assert "Cannot write to" in lda(*words, expect=1).output
 
 
 def test_init_options_exclude_each_other() -> None:
@@ -207,6 +216,27 @@ def test_a_console_that_cannot_show_a_character() -> None:
     )
     assert result.returncode == 1
     assert b"Traceback" not in result.stderr and b"\\u0928" in result.stderr
+
+
+def test_programs_that_save_at_the_same_time_lose_nothing() -> None:
+    changes = {
+        "logging.level": "DEBUG",
+        "user.locale": "hi-IN",
+        "assistant.tone": "friendly",
+        "assistant.persona": "tutor",
+        "notifications.digest": "weekly",
+        "limits.max_message_chars": "5000",
+    }
+    processes = [
+        subprocess.Popen(
+            [sys.executable, "-m", "lda", "config", "set", name, value],
+            stdout=subprocess.DEVNULL,
+        )
+        for name, value in changes.items()
+    ]
+    assert [process.wait(timeout=60) for process in processes] == [0] * len(changes)
+    settings = load_settings().settings
+    assert {name: str(value_of(settings, name)) for name in changes} == changes
 
 
 def test_a_running_app_uses_a_change_made_by_another_program() -> None:

@@ -11,6 +11,7 @@ from fake_secrets import FAKE_SECRETS, LOCAL_TOKEN, TOKEN_LINE
 from seed_m1 import PROFILES
 
 from lda import observability
+from lda.files import FileError
 from lda.observability.reader import list_runs
 from lda.settings.loader import LoadedSettings, SettingsError, load_settings
 from lda.settings.manager import Change, SettingsManager
@@ -299,7 +300,7 @@ def test_a_failed_save_is_not_hidden(
 
     monkeypatch.setattr("lda.files.os.replace", always_in_use)
     monkeypatch.setattr("lda.files.time.sleep", lambda _: None)
-    with pytest.raises(PermissionError):
+    with pytest.raises(FileError, match="Cannot save .*in use"):
         save_settings(isolated_home, {"logging.level": "DEBUG"})
     assert config.read_text() == "# mine"
 

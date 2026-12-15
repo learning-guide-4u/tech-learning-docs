@@ -6,7 +6,7 @@
 
 ## Now
 
-- **Milestone:** M1, Foundation. All ten steps are built and 411 tests pass, also in a fresh clone
+- **Milestone:** M1, Foundation. All ten steps are built and 416 tests pass, also in a fresh clone
 - **Next action:** The project owner reads [m1/WALKTHROUGH.md](m1/WALKTHROUGH.md), commits, pushes and tags `m1`. Then write `m2/PLAN.md` and get it approved
 - **See it work:** `uv run python scripts/demo_m1.py`
 - **Git:** Branch `main`, connected to a GitHub repository named `tech-learning-docs`
@@ -15,9 +15,9 @@
 
 | Question | Needed by |
 |---|---|
-| Use a private "noreply" email for commits? (G16) | Before submission: commits are being pushed with a personal address |
+| Use a private "noreply" email for commits? (G16) | Before submission: the two commits so far show personal addresses and names, from two accounts. Changing them means rewriting the history |
 | Real seed data files instead of photos, and the rest of `settings-profiles.json` (G15) | M2 |
-| Agree with decisions D21 to D27 and gaps G28 to G31, made while building steps 4 to 10 | M2 |
+| Agree with decisions D21 to D29 and gaps G28 to G31, made while building steps 4 to 10 | M2 |
 | Which LLM provider is available? | M5 |
 
 ## Progress
@@ -64,6 +64,8 @@
 ## Session log
 
 Newest first. Two or three lines each.
+
+**2026-12-16.** Final check of M1 with the real commands in awkward situations. Found and fixed three problems that the tests had missed: settings lost when several programs save together (D28), a raw Python error when home cannot be created, and a data folder that could hold the keys (D29).
 
 **2026-12-16.** Built steps 4 to 10: data folder, logs, observability, live settings, records, commands and demo. Added the M1 seed data from photos, which brought new settings and hiding of personal details in logs (D21, D25). Broke the code on purpose in 26 places; added tests for the four that were missed.
 

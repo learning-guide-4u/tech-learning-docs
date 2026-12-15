@@ -19,7 +19,7 @@ from typing import Any, Literal
 
 from lda import clock
 from lda.errors import LdaError
-from lda.files import write_atomically
+from lda.files import one_at_a_time, write_atomically
 
 ID_FILE = ".lda-data.json"
 STATE_FILE = "state.json"
@@ -55,6 +55,16 @@ class DataFolder:
 
 def open_data_folder(home: Path, path: Path, mode: Mode = "normal") -> DataFolder:
     """Return the data folder, creating it only when that is safe."""
+    if home.is_relative_to(path):
+        raise DataFolderError(
+            f"{path} holds your settings and keys, so it cannot be the data folder.",
+            hint="Set storage.data_dir to another folder, for example one inside it.",
+        )
+    with one_at_a_time(home):
+        return find_or_create(home, path, mode)
+
+
+def find_or_create(home: Path, path: Path, mode: Mode) -> DataFolder:
     state, state_is_damaged = read_json(home / STATE_FILE, needs="data_id")
     expected_id = state["data_id"] if state else None
     folder_id = read_id(path, mode)
@@ -82,7 +92,6 @@ def open_data_folder(home: Path, path: Path, mode: Mode = "normal") -> DataFolde
 
     check_writable(path)
     if not state or (expected_id, state.get("data_dir")) != (folder_id, str(path)):
-        home.mkdir(parents=True, exist_ok=True)
         write_json(home / STATE_FILE, {"data_id": folder_id, "data_dir": str(path)})
     return DataFolder(path, folder_id, tuple(find_warnings(path)))
 

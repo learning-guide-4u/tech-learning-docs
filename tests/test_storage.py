@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lda.files import write_atomically
+from lda.files import FileError, one_at_a_time, write_atomically
 from lda.storage import location
 from lda.storage.location import ID_FILE, STATE_FILE, DataFolderError, open_data_folder
 
@@ -52,6 +52,26 @@ def test_saving_waits_for_a_file_that_is_briefly_in_use(
     monkeypatch.setattr("lda.files.time.sleep", lambda _: None)
     write_atomically(tmp_path / "file", b"new")
     assert (tmp_path / "file").read_bytes() == b"new"
+
+
+def test_a_lock_that_is_never_opened_is_explained(
+    isolated_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("lda.files.LONGEST_WAIT", 2)
+    with (
+        one_at_a_time(isolated_home),
+        pytest.raises(FileError, match="Another program"),
+        one_at_a_time(isolated_home),
+    ):
+        pytest.fail("Two at a time.")
+    with one_at_a_time(isolated_home):
+        pass  # Free again
+
+
+@pytest.mark.parametrize("place", [".", ".."])
+def test_the_data_folder_cannot_hold_the_keys(isolated_home: Path, place: str) -> None:
+    with pytest.raises(DataFolderError, match="settings and keys"):
+        open_data_folder(isolated_home, (isolated_home / place).resolve())
 
 
 def test_the_first_start_creates_the_folder_and_later_ones_find_it(

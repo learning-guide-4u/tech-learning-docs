@@ -39,6 +39,7 @@ lda command ─> app.py ─┬─> settings       5 sources ─> check ─> one 
 - `scripts/demo_m1.py` plays Priya's story with real processes, including one that is killed.
 - We broke the code on purpose in 42 places. The tests caught 36, and we added tests for the other six.
 - A fresh clone was set up with only the README.
+- A final check with the real commands in awkward situations found three more problems. They are fixed and tested (D28, D29).
 
 ## What later milestones get
 

@@ -24,6 +24,7 @@ import lda
 from lda import observability
 from lda.app import App, start
 from lda.errors import LdaError
+from lda.files import one_at_a_time
 from lda.observability.reader import PastRun, children_of, list_runs, read_run
 from lda.settings.loader import CONFIG_FILE, ENV_FILE
 from lda.settings.model import SETTINGS, value_of
@@ -118,16 +119,16 @@ def init(
         raise typer.BadParameter("Choose --new-data or --use-existing, not both.")
     try:
         home = home_folder()
+        with one_at_a_time(home):
+            for path, text in (
+                (home / CONFIG_FILE, starter_config(home)),
+                (home / ENV_FILE, starter_env()),
+            ):
+                created = create_if_missing(path, text)
+                typer.echo(f"{'Created' if created else 'Kept   '}  {path}")
     except LdaError as error:
         typer.echo(error.explain(), err=True)
         raise typer.Exit(1) from None
-    home.mkdir(parents=True, exist_ok=True)
-    for path, text in (
-        (home / CONFIG_FILE, starter_config(home)),
-        (home / ENV_FILE, starter_env()),
-    ):
-        created = create_if_missing(path, text)
-        typer.echo(f"{'Created' if created else 'Kept   '}  {path}")
 
     mode: Mode = "new" if new_data else "adopt" if use_existing else "normal"
     with command("init", data_mode=mode) as app:

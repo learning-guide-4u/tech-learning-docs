@@ -12,7 +12,7 @@ from typing import Any
 import tomlkit
 from tomlkit.items import Item
 
-from lda.files import write_atomically
+from lda.files import FileError, one_at_a_time, write_atomically
 from lda.settings.loader import (
     CONFIG_FILE,
     SettingsError,
@@ -43,6 +43,20 @@ def save_settings(home: Path, changes: Mapping[str, str]) -> dict[str, str]:
     checked = Settings.model_validate(nest({**defaults, **change.settings}))
 
     path = home / CONFIG_FILE
+    try:
+        with one_at_a_time(home):
+            write_changes(path, changes, checked, defaults)
+    except OSError as error:
+        raise FileError(
+            f"Cannot save {path}: {error.strerror}.",
+            hint="Check that it is not read-only or open in another program.",
+        ) from None
+    return hidden(path, changes)
+
+
+def write_changes(
+    path: Path, changes: Mapping[str, str], checked: Settings, defaults: Mapping[str, Any]
+) -> None:
     while True:
         before = content_of(path)
         file = Layer(str(path))
@@ -65,11 +79,10 @@ def save_settings(home: Path, changes: Mapping[str, str]) -> dict[str, str]:
         read_config_text(new_text, file)
         stop_if_wrong(file, defaults)
 
-        home.mkdir(parents=True, exist_ok=True)
-        if content_of(path) == before:  # Otherwise someone else has just saved: start again
+        # The lock does not stop a text editor. If the file has just changed, start again.
+        if content_of(path) == before:
             write_atomically(path, new_text.encode())
-            break
-    return hidden(path, changes)
+            return
 
 
 def stop_if_wrong(layer: Layer, defaults: Mapping[str, Any]) -> None:

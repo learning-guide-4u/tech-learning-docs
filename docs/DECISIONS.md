@@ -162,3 +162,15 @@ If the record itself checked the limit, lowering the setting would make older, l
 **Status:** Proposed
 
 "Change settings while the application is running" needs an application that runs. For now it watches the settings. M3 starts the local API in the same place.
+
+## D28. One program at a time changes the files in home
+**Status:** Proposed
+
+Found in the final check of M1: eight programs that each saved one setting at the same moment kept only one of the changes. Checking the file just before saving was not enough. Now they take a lock on `lda.lock`, which the system releases even if a program is killed.
+
+**Known limit:** text editors do not use our lock. If an editor saves in the same few milliseconds, one of the two changes can be lost.
+
+## D29. The data folder cannot be the home folder, or contain it
+**Status:** Proposed
+
+Home holds `.env`. If it were inside the data folder, the keys would move along with the data, for example to an external drive (D5).
