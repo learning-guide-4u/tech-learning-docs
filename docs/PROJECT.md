@@ -67,4 +67,4 @@ LangChain and LangGraph are not used before M5, and services never import them.
 
 ## Seed data
 
-A fictional person's calendar, tasks, notes, mail, documents and chats, with deliberate problems such as duplicates, contradictions and broken files. It is for tests and demos, not part of the product. **We only have photos of its guide; the real files are still needed.**
+A fictional person's calendar, tasks, notes, mail, documents and chats, with deliberate problems such as duplicates, contradictions and broken files. It is for tests and demos, not part of the product. We have photos of its guide and of the three M1 files, which are typed into `tests/seed_m1.py`. **The real files are needed for M2.**

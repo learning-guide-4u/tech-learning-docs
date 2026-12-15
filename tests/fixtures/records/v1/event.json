@@ -1,0 +1,12 @@
+{
+  "kind": "event",
+  "schema_version": 1,
+  "id": "event_20260316T090000Z_0123456789abcdef",
+  "created_at": "2026-03-16T09:00:00Z",
+  "updated_at": "2026-03-16T09:00:00Z",
+  "title": "Flight to London",
+  "starts": {"local": "2026-03-26T23:30:00", "zone": "Asia/Kolkata", "fold": 0},
+  "ends": {"local": "2026-03-27T04:45:00", "zone": "Europe/London", "fold": 0},
+  "location": "Bengaluru airport",
+  "details": ""
+}

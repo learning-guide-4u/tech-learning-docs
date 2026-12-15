@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
+from difflib import get_close_matches
 
 REPLACEMENT = "\N{REPLACEMENT CHARACTER}"  # Shown as a question mark in a diamond.
 
@@ -37,3 +39,10 @@ def to_one_line(text: str) -> str:
     For logs and the console only. Never use it on text that will be saved for the user.
     """
     return UNSAFE_IN_ONE_LINE.sub(lambda match: ascii(match[0])[1:-1], text)
+
+
+def closest(word: str, options: Iterable[str]) -> str | None:
+    """The option the user most likely meant, or None if nothing is similar enough."""
+    by_lowercase = {option.casefold(): option for option in options}
+    matches = get_close_matches(word[:100].casefold(), by_lowercase, n=1, cutoff=0.7)
+    return by_lowercase[matches[0]] if matches else None

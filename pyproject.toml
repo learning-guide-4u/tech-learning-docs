@@ -5,7 +5,17 @@ description = "Local Desktop Agent: the backend and agent layer of a private des
 readme = "README.md"
 requires-python = ">=3.12.10,<3.13"
 # Packages the application needs. Each build step adds the ones it uses.
-dependencies = []
+dependencies = [
+    "pydantic==2.14.4",
+    "python-dotenv==1.2.4",
+    "tomlkit==0.15.3",
+    "typer==0.29.3",
+    "tzdata==2026.6",
+    "tzlocal==5.4.5",
+]
+
+[project.scripts]
+lda = "lda.cli:main"
 
 [dependency-groups]
 # Tools for developers. They are not installed for someone who only runs the app.
@@ -58,4 +68,5 @@ select = ["E", "F", "I", "B", "UP", "SIM", "TID251"]
 
 [tool.mypy]
 strict = true
+plugins = ["pydantic.mypy"]
 files = ["src", "scripts", "tests"]

@@ -56,8 +56,10 @@ local-desktop-agent/
 │   ├── settings/
 │   │   ├── model.py             # every setting, its default and whether it is live
 │   │   ├── sources.py           # reads defaults, file, .env, environment, overrides
+│   │   ├── secrets.py           # API keys and the local token
 │   │   ├── loader.py            # merges, validates, explains errors
-│   │   └── manager.py           # current settings, live reload, subscribers
+│   │   ├── manager.py           # current settings, live reload, subscribers
+│   │   └── writer.py            # saves changes, creates the first files
 │   ├── storage/
 │   │   └── location.py          # data folder, identity file, checks
 │   ├── logs.py
@@ -68,9 +70,13 @@ local-desktop-agent/
 │   │   ├── records.py           # base record, versions, upgrade steps
 │   │   ├── time.py              # local time plus time zone
 │   │   └── models.py            # Task, Event, Note, Conversation, Message
-│   └── cli.py
+│   ├── files.py                 # saves small files in one step
+│   ├── app.py                   # starts the parts in the right order
+│   ├── __main__.py              # python -m lda
+│   └── cli.py                   # the commands
 └── tests/
     ├── conftest.py              # temporary home, no network, fixed clock
+    ├── seed_m1.py               # the seed data for M1
     ├── fixtures/records/v1/     # saved version 1 records, never edited
     └── test_*.py
 ```
@@ -108,7 +114,7 @@ Modules may only import from those above them in the list of steps in section 4.
 
 Reason: the more specific and temporary the source, the higher it ranks.
 
-**M1 settings.** Later milestones add their own. The `user.*` settings are checked and stored in M1 but first used in M3 and M4. They are here because the seed data guide says to test M1 with a user's locale, working hours and time zone.
+**M1 settings.** Later milestones add their own. The `user.*` settings are checked and stored in M1 but first used in M3 and M4. They are here because the seed data guide says to test M1 with a user's locale, working hours and time zone. The `assistant`, `notifications` and `quiet_hours` settings come from the seed profiles (D25).
 
 | Setting | Default | When a change applies |
 |---|---|---|
@@ -119,7 +125,10 @@ Reason: the more specific and temporary the source, the higher it ranks.
 | `observability.retention_days` | 90 | Live |
 | `user.timezone` | Detected from Windows | Live |
 | `user.locale` | `en-IN` | Live |
-| `user.working_hours` | 09:00 to 18:00 | Live |
+| `user.work_start`, `user.work_end` | 09:00, 18:00 | Live |
+| `assistant.tone`, `verbosity`, `formality`, `persona`, `model_preference` | See the README | Live |
+| `notifications.reminders`, `notifications.digest` | `all`, `daily` | Live |
+| `quiet_hours.enabled`, `start`, `end` | `false`, 22:00, 08:00 | Live |
 | `limits.max_message_chars` | 100,000 | Live |
 | `LDA_API_TOKEN` | Not set | Secret, restart |
 | `LDA_<PROVIDER>_API_KEY` | Not set | Secret, restart |
@@ -127,7 +136,7 @@ Reason: the more specific and temporary the source, the higher it ranks.
 **Errors** name the setting, the source, the problem and the fix, and show all problems at once:
 
 ```text
-2 problems in your settings. Nothing was started.
+2 problems in your settings.
 
 1. "logging.levl" is not a setting.
    Where: C:\Users\priya\AppData\Local\lda\config.toml
@@ -143,6 +152,8 @@ Rules:
 - Unknown names are errors in every source, including misspelt `LDA_` environment variables.
 - A secret found in `config.toml` or `--set` is rejected, without repeating its value.
 - The file is accepted with or without a UTF-8 byte order mark. UTF-16 gets a message explaining how to save it as UTF-8.
+- Mistakes are reported even in a source that a higher one hides, so they do not appear later as a surprise.
+- Error messages never repeat a value, only the name and what is allowed (D18).
 - `storage.data_dir` must be an absolute path. `%USERPROFILE%` and `~` are expanded.
 
 ### 3.4 Changing settings while running (R3)
@@ -158,7 +169,7 @@ Every setting must declare `live` or `restart`. A test fails if one does not.
 **How a change is picked up:**
 
 1. A background thread checks `config.toml` once a second. `lda config set`, a text editor and the user's own tool therefore all work the same way.
-2. The whole file is validated. If it is wrong, the last good settings stay and the problem is logged. A file that is half written is simply read again on the next check.
+2. A change counts only when two checks in a row see the same content, so a half-written file is never used (D22). Then the whole file is validated. If it is wrong, the last good settings stay and the problem is logged.
 3. Live settings are swapped in together. Restart settings keep their old value and are reported as "waiting for restart".
 4. The change is recorded in observability.
 
@@ -175,6 +186,9 @@ Environment variables and `.env` are read once at startup. If a higher source hi
 | Expected data not there | Stop: "Is the drive connected?" Never create an empty replacement |
 | Folder with a different ID | Stop and ask the user to confirm with `lda init --use-existing` |
 | Folder that holds other files but has no ID | Stop and suggest an empty folder, so our files never mix with the user's |
+| Damaged identity file | Stop. `lda init --use-existing` repairs it |
+| Folder made by a newer version of the app | Stop: "Update the app" |
+| Expected data is lost for good | `lda init --new-data` starts again with an empty folder |
 | Folder not writable | Stop and say why |
 | Folder inside OneDrive, or on a network path | Warn that data would leave the machine |
 
@@ -191,6 +205,7 @@ Anything saved inside the data folder refers to other files by relative path, so
   2. Known secret values are replaced wherever they appear, including inside error traces.
   3. Text that looks like a key, such as `sk-...` or `Bearer ...`, is replaced too.
   4. Our code logs IDs and sizes, never the user's notes, messages or file contents.
+- Email addresses, long numbers and ID numbers are hidden as well (D21).
 - New lines and control characters are escaped, so pasted text cannot fake a log line.
 - Logging from other libraries is limited to warnings.
 
@@ -202,7 +217,7 @@ Anything saved inside the data folder refers to other files by relative path, so
 with observability.run("cli", "config.set") as run:
     with run.step("validate"):
         ...
-    run.record("config.changed", status="ok", keys=["logging.level"])
+    run.record("config.saved", attrs={"settings": ["logging.level"]})
 ```
 
 Each line in the run's file:
@@ -215,7 +230,7 @@ Each line in the run's file:
 | `kind`, `name` | For example `cli`, `config.set` |
 | `status` | `started`, `ok`, `error`, `cancelled`, `waiting` or `retrying` |
 | `duration_ms` | Time taken, if it applies |
-| `cost` | Amount as exact text plus currency. Empty when there is no cost, never zero |
+| `cost` | Amount as exact text plus currency. Left out when there is no cost |
 | `measures` | Numbers such as counts and sizes |
 | `attrs` | Short labels from an approved list |
 | `error` | Error code and type, not the message |
@@ -224,9 +239,9 @@ Rules:
 
 - `attrs` accepts only names on an approved list. An unknown name fails in tests and is dropped in real use. This is how personal content stays out.
 - The date is part of the run ID, so a run can be found without searching.
-- "Started" is written immediately. A run with no ending is shown as `interrupted`, which is how a crash becomes visible.
+- "Started" is written immediately. A run with no ending is shown as `unfinished`, which is how a crash becomes visible (D24).
 - Each line is flushed as it is written, so it survives the process being killed. The last lines may still be lost in a power cut; we accept this.
-- A damaged last line is skipped when reading.
+- A damaged line is skipped and counted when reading.
 - If recording fails, for example because the disk is full, the app carries on and logs one warning.
 - Run IDs follow `asyncio` tasks and `asyncio.to_thread`. Thread pools need our helper, because Python does not pass the ID to them (D8).
 
@@ -248,11 +263,12 @@ The words are defined in [GLOSSARY.md](../GLOSSARY.md). M1 defines `Task`, `Even
 
 | Command | Purpose |
 |---|---|
-| `lda init` | Create the home folder, a starter `config.toml` and an `.env` |
+| `lda init` | Create the home folder, a starter `config.toml` and an `.env` with a new API token |
 | `lda doctor` | Check the setup and show where everything is, including the observability folder |
 | `lda config show` | Show each setting, its value, its source and whether it is live. Secrets show only "set" or "not set" |
 | `lda config set NAME VALUE` | Check and save a setting |
 | `lda config check` | Check the settings without starting anything |
+| `lda run` | Keep the app running and apply changed settings. M3 adds the local API here (D27) |
 | `lda runs list` and `lda runs show ID` | See what the system was doing |
 
 ### 3.10 Packages
@@ -265,7 +281,6 @@ Tested together on Python 3.12.10 for Windows, with no known vulnerabilities on 
 | python-dotenv | 1.2.4 | Reads `.env` |
 | tomlkit | 0.15.3 | Changes `config.toml` without losing the user's comments |
 | typer | 0.29.3 | Command line |
-| platformdirs | 4.15.1 | Finds the right folder on each system |
 | tzdata | 2026.6 | Windows has no time zone database that Python can use |
 | tzlocal | 5.4.5 | Finds the Windows time zone |
 | **Development** | | |
@@ -282,9 +297,9 @@ Each step ends with passing tests, updated documents and at least one commit.
 | 1 | `.gitignore` first, then `pyproject.toml`, lock file, secret check, test safety net | Tests run; a planted fake key blocks a commit |
 | 2 | Errors, clock, IDs, text handling, redaction | Odd characters and fake keys are handled |
 | 3 | Settings: sources, priority, errors | Every priority pair and typo case passes |
-| 4 | Data location | All seven cases in 3.5 pass |
+| 4 | Data location | All cases in 3.5 pass |
 | 5 | Logging | The planted key appears in no output |
-| 6 | Observability recorder and reader | A killed process shows as `interrupted` |
+| 6 | Observability recorder and reader | A killed process shows as `unfinished` |
 | 7 | Live reload | Another process changes a setting and the running one picks it up |
 | 8 | Records and time | Version 1 note opens after two later versions; the midnight flight works |
 | 9 | Commands | Each command is tested, including its errors |
@@ -297,7 +312,7 @@ Each step ends with passing tests, updated documents and at least one commit.
 | R1 | Install from a clean checkout; `.env`, data and logs are ignored by Git; secret check catches planted keys |
 | R2 | Each source beats the one below it; typos in the file and in the environment; wrong type; several errors together; Windows path mistakes; byte order mark; UTF-16; error text never contains a secret |
 | R3 | Live change from another process; restart setting held back; invalid file keeps the old settings; half-written file; change hidden by an environment variable; every setting is classified |
-| R4 | Seven cases in 3.5; folder moved to a new path; missing drive; names with spaces and non-English characters |
+| R4 | All cases in 3.5; folder moved to a new path; missing drive; names with spaces and non-English characters |
 | R5 | Planted key in messages, arguments and error traces; fake log lines; emoji; two processes at once; live level change |
 | R6 | All required fields; parent and child runs; run ID in threads; killed process; damaged line; disk failure; unapproved label; exact cost |
 | R7 | Tests fail if they open a network connection or use the real home folder |
@@ -317,17 +332,17 @@ Each step ends with passing tests, updated documents and at least one commit.
 | Old note still opens | Step 8 |
 | Teammate works out what happened | Steps 6 and 9 |
 
-When the seed data arrives, `profile/settings-profiles.json`, `profile/settings-utterances.txt` and `samples/text-snippets-mixed.txt` will be added to these tests. Until then we use our own examples.
+**Seed data.** The profiles are saved as settings in `test_live_settings.py`, and every text snippet goes through the logs in `test_logs.py`. The utterances are requests in words, which belong to later milestones (G28 to G30).
 
 ## 6. Finish checklist for M1
 
-- [ ] R1 to R8 have passing tests
-- [ ] Demo script runs from a clean checkout
-- [ ] README covers setup, settings, tests and demo
-- [ ] No secrets or personal data in Git or its history, including the commit email
-- [ ] Tests pass with the network blocked
-- [ ] Design note written in `docs/m1/DESIGN_NOTE.md`
-- [ ] Gap log, decisions, glossary and status are current
+- [x] R1 to R8 have passing tests
+- [x] Demo script runs from a clean checkout
+- [x] README covers setup, settings, tests and demo
+- [ ] No secrets or personal data in Git or its history, including the commit email (the check passes; the email is still open, G16)
+- [x] Tests pass with the network blocked
+- [x] Design note written in `docs/m1/DESIGN_NOTE.md`
+- [x] Gap log, decisions, glossary and status are current
 - [ ] You can explain each module without notes
 - [ ] Commit tagged `m1`
 

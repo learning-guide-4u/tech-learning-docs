@@ -17,3 +17,7 @@ FAKE_SECRETS = {
     "password": "pass" + 'word = "' + BODY + '"',
     "json token": '"to' + 'ken": "' + BODY + '"',
 }
+
+# A local API token that has no recognisable shape.
+LOCAL_TOKEN = "a-made-up-" + "local-value-123"
+TOKEN_LINE = "LDA_API_TOKEN" + "="

@@ -10,7 +10,8 @@ from pathlib import Path
 import pytest
 import safety_net
 
-from lda import clock, redaction
+from lda import clock, logs, observability, redaction
+from lda.observability import recorder
 
 safety_net.install()
 
@@ -45,6 +46,15 @@ def nothing_blocked() -> Iterator[None]:
 def no_known_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
     """Forget any secret that an earlier test registered."""
     monkeypatch.setattr(redaction, "_shared", redaction.Redactor())
+
+
+@pytest.fixture(autouse=True)
+def fresh_logs_and_records(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Report our own recording mistakes as errors, and close every file after the test."""
+    monkeypatch.setattr(recorder, "STRICT", True)
+    yield
+    observability.configure(None)
+    logs.stop_logging()
 
 
 class PretendClock:

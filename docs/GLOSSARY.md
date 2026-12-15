@@ -32,12 +32,17 @@ The project's shared terms. Code, documents and commands use these words with th
 |---|---|
 | **Home** | Folder holding settings, secrets and state. Default `%LOCALAPPDATA%\lda` |
 | **Data folder** | Folder holding everything the user owns. The user chooses where it is |
+| **Identity file** | `.lda-data.json` in the data folder. Holds the ID by which we recognise it |
+| **State file** | `state.json` in home. Remembers which data folder we expect |
 | **Setting** | A named value that changes behaviour |
 | **Source** | Where a setting came from: override, environment, `.env`, file or default |
+| **Profile** | A set of settings that belong together, such as "deep-work" in the seed data |
 | **Live setting** | A setting that takes effect while the app is running |
 | **Restart setting** | A setting that takes effect the next time the app starts |
 | **Secret** | An API key or token. Never stored in `config.toml`, data, logs or run records |
 | **Run** | One thing the user or system asked for, from start to finish, with a unique run ID |
+| **Parent run** | The run that started another run |
+| **Unfinished run** | A run with no end: it is still going, or the app was stopped |
 | **Entry** | One line in a run's file |
 | **Step** | A timed part of a run |
 | **Log** | Messages for finding the cause of a problem |

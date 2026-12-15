@@ -1,11 +1,15 @@
-"""Hides secrets in any text before it is logged, recorded or shown.
+"""Hides secrets and personal details in text.
 
-Two methods work together:
+hide_secrets() is for anything shown to the user. Two methods work together:
   1. Exact: the user's real keys are registered at startup and replaced wherever they appear.
   2. By shape: text that looks like a key is replaced even if we have never seen it.
 
-Limit: a secret in an ordinary sentence ("my password is ...") has no recognisable shape.
-That is why our code must never log what the user wrote in the first place.
+safe_for_logs() also hides email addresses, long numbers (cards, phones, accounts) and ID
+numbers, and keeps the text on one line. It hides too much rather than too little: an order
+number can look exactly like a card number, and a log needs neither.
+
+Limit: names, and secrets in an ordinary sentence ("my password is ..."), have no
+recognisable shape. That is why our code must never log what the user wrote.
 """
 
 from __future__ import annotations
@@ -13,6 +17,8 @@ from __future__ import annotations
 import json
 import re
 from urllib.parse import quote
+
+from lda.text import to_one_line
 
 HIDDEN = "****"
 
@@ -39,6 +45,18 @@ SHAPES = [
         r"(?i)((?:api[_-]?key|token|secret|password|passwd)[\"']?[ \t]{0,3}[:=][ \t]{0,3})"
         r"(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s,;&\"'}\])]+)"
     ),
+]
+
+PERSONAL = [
+    re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+"),  # Email address
+    # Bank account (IBAN), such as GB82 WEST 1234 5698 7654 32
+    re.compile(r"\b[A-Z]{2}[0-9]{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b"),
+    re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"),  # Indian tax number (PAN)
+    re.compile(r"\b[A-Z][0-9]{7}\b"),  # Passport
+    re.compile(r"(?i)\bcvv\W{0,3}\d{3,4}\b"),
+    # Ten or more digits, with spaces, dashes or brackets between them: cards, phones, accounts
+    # and Aadhaar. \d includes Hindi and other digits. The colon keeps "2026-12-15 10:30".
+    re.compile(r"(?<!\w)\+?\d(?:[ ()-]{0,2}\d){9,}(?![\w:])"),
 ]
 
 
@@ -73,3 +91,11 @@ def register_secret(secret: str) -> None:
 
 def hide_secrets(text: str) -> str:
     return _shared.hide(text)
+
+
+def safe_for_logs(text: str) -> str:
+    """Hide secrets and personal details, and keep the text on one line."""
+    text = hide_secrets(text)
+    for pattern in PERSONAL:
+        text = pattern.sub(HIDDEN, text)
+    return to_one_line(text)

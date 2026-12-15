@@ -80,7 +80,7 @@ Blocking known-bad content always misses something. Allowing only known-good lab
 
 A short script with no dependencies that we can explain line by line. Established scanners know more key formats, but they add a separate program to install and would not look for the committer's own email address or Windows user folder. We can add one in M10 if needed.
 
-**Known limit:** it can be skipped with `git commit --no-verify`, so the tests repeat the check on every tracked file.
+**Known limit:** it can be skipped with `git commit --no-verify`, so the tests repeat the check on every project file, including new ones.
 
 ## D13. Tests are blocked from the network and real data by Python itself
 **Status:** Agreed
@@ -103,3 +103,62 @@ The time says which daily folder holds the run's file, so no search or index is 
 **Status:** Agreed
 
 Redaction replaces a registered secret wherever it appears, and a very short one would also match ordinary text. Refusing it is safer than leaving it unprotected without saying so.
+
+## D17. No `platformdirs` package
+**Status:** Agreed. Changes the package list in the M1 plan
+
+Finding the home folder takes three lines: `LDA_HOME`, then `%LOCALAPPDATA%`, then a folder for other systems. Doing it ourselves also lets tests redirect it, so they cannot reach real data.
+
+## D18. Error messages never repeat a wrong value
+**Status:** Agreed
+
+A user may paste a key into the wrong setting. We show the name, the place and what is allowed, but not what was typed. Redaction alone is not enough: a password has no recognisable shape. Found by breaking the code on purpose, and now tested.
+
+## D19. LLM providers come from a fixed list
+**Status:** Agreed
+
+`LDA_OPNAI_API_KEY` would otherwise be accepted as the key of an unknown provider, and the user would see "no key" much later. M5 can extend the list.
+
+## D20. Traps found in the libraries used for settings
+**Status:** Agreed
+
+All tested on 2026-12-15, and each has a test:
+
+- pydantic accepts `true` as the number 1.
+- python-dotenv skips broken lines without an error and can replace `$NAME` inside a value. We use its parser directly.
+- `os.path.isabs` in Python 3.12 accepts `\data` without a drive letter. `Path.is_absolute` does not.
+
+## D21. Logs hide personal details as well as keys
+**Status:** Proposed
+
+The seed file `text-snippets-mixed.txt` mixes cards, phones, email and ID numbers with harmless numbers that look the same. In logs we hide all of them: any ten or more digits, email addresses, and IBAN, PAN and passport numbers. An order number may be hidden by mistake, which costs little in a log. M8 needs a more careful method for the user's own text, where hiding too much does harm.
+
+## D22. A changed settings file must look the same twice
+**Status:** Proposed
+
+Some editors empty a file before writing it, and an empty file is valid. Waiting for two equal looks, one second apart, avoids using a half-written file. We considered the `watchdog` package and left it out: it reports changes faster, but has the same half-written problem and is one more thing to explain.
+
+## D23. Our own log file handler
+**Status:** Proposed
+
+Python's handler renames a full file, which Windows refuses while another program has it open. Ours is about 40 lines: one file per process, and a new one when it is full.
+
+## D24. A run without an end is "unfinished"
+**Status:** Proposed. Replaces "interrupted" in the M1 plan
+
+From the file alone we cannot tell a crash from a run that is still going. `lda runs show` says that it can be either.
+
+## D25. Assistant settings come from the seed profiles
+**Status:** Proposed
+
+The names and values of `assistant.*`, `notifications.*` and `quiet_hours.*` follow `settings-profiles.json`. M1 checks and saves them. Values that we could not see in the photo are our guess (G15).
+
+## D26. The message limit is checked when a message is created
+**Status:** Proposed
+
+If the record itself checked the limit, lowering the setting would make older, longer messages impossible to open.
+
+## D27. `lda run` exists before there is a server
+**Status:** Proposed
+
+"Change settings while the application is running" needs an application that runs. For now it watches the settings. M3 starts the local API in the same place.

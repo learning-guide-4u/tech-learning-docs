@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import time
 from datetime import UTC, datetime
+from functools import cache
+from zoneinfo import available_timezones
 
 
 def now() -> datetime:
@@ -30,3 +32,9 @@ def to_text(moment: datetime) -> str:
         raise ValueError("This time has no time zone, so it does not name an exact moment.")
     text = moment.astimezone(UTC).isoformat(timespec="milliseconds")
     return text.replace("+00:00", "Z")
+
+
+@cache
+def time_zones() -> frozenset[str]:
+    """Every time zone name we accept, such as Asia/Kolkata."""
+    return frozenset(available_timezones())

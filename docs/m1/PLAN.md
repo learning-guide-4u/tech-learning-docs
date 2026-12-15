@@ -33,7 +33,7 @@ The full list is in [GAP_LOG.md](../GAP_LOG.md). The main ones are:
 - The brief does not say what counts as a "run".
 - It does not say which settings must be changeable while running.
 - It does not say whether a missing LLM key should stop the app from starting.
-- The real seed data files have not been supplied.
+- The seed data came as photos, and one of them is cut off.
 
 ## How we will know we are done
 

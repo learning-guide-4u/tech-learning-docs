@@ -107,6 +107,18 @@ def test_removing_a_secret_is_allowed(repo: Path) -> None:
     assert run_check(repo).returncode == 0
 
 
+def test_checking_everything_includes_new_files_but_not_ignored_ones(repo: Path) -> None:
+    stage(repo, ".gitignore", "private.txt\n")
+    stage(repo, "deleted.txt", "gone from disk")
+    (repo / "deleted.txt").unlink()
+    (repo / "private.txt").write_text(FAKE_SECRETS["openai"])
+    assert run_check(repo, "--all").returncode == 0
+    (repo / "new.txt").write_text(FAKE_SECRETS["openai"])
+    result = run_check(repo, "--all")
+    assert result.returncode == 1
+    assert "new.txt:1" in result.stderr
+
+
 @pytest.fixture
 def repo_with_hook(repo: Path) -> Path:
     """A repository with our hook turned on and a stand-in for the project environment."""

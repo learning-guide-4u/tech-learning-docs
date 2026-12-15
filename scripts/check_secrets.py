@@ -1,7 +1,7 @@
 """Stop secrets and personal data from getting into Git.
 
     python scripts/check_secrets.py          check what is about to be committed
-    python scripts/check_secrets.py --all    check every file Git tracks
+    python scripts/check_secrets.py --all    check every file in the project, including new ones
 
 Uses only the standard library, so it works before any package is installed.
 It reports where a problem is and what kind it is, but never prints the secret.
@@ -16,7 +16,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 # Text that looks like a real credential.
 SECRET_PATTERNS: dict[str, re.Pattern[str]] = {
@@ -93,7 +93,8 @@ def check_content(
 
 def files_to_check(everything: bool) -> list[str]:
     if everything:
-        output = git("ls-files", "-z")
+        # Files Git tracks, plus new files that it does not ignore.
+        output = git("ls-files", "--cached", "--others", "--exclude-standard", "-z")
     else:
         # "d" leaves out deleted files: removing a secret must always be allowed.
         output = git("diff", "--cached", "--name-only", "--diff-filter=d", "-z")
@@ -108,14 +109,19 @@ def find_problems(everything: bool) -> list[Problem]:
         if bad_name:
             problems.append(bad_name)
             continue
-        # ":path" is the version Git would commit, which can differ from the file on disk.
-        problems.extend(check_content(path, git("show", f":{path}"), patterns))
+        if everything:
+            file = Path(path)
+            content = file.read_bytes() if file.is_file() else b""  # It may be deleted
+        else:
+            # ":path" is the version Git would commit, which can differ from the file on disk.
+            content = git("show", f":{path}")
+        problems.extend(check_content(path, content, patterns))
     return problems
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Look for secrets and personal data in Git.")
-    parser.add_argument("--all", action="store_true", help="check every file Git tracks")
+    parser.add_argument("--all", action="store_true", help="check every file in the project")
     everything = parser.parse_args().all
 
     # A file name may hold characters that the Windows console cannot show.

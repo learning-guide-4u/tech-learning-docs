@@ -1,0 +1,10 @@
+{
+  "kind": "message",
+  "schema_version": 1,
+  "id": "message_20260316T090000Z_0123456789abcdef",
+  "created_at": "2026-03-16T09:00:00Z",
+  "updated_at": "2026-03-16T09:00:00Z",
+  "conversation_id": "conversation_20260316T090000Z_0123456789abcdef",
+  "role": "user",
+  "text": "What is on my calendar today?"
+}

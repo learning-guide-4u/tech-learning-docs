@@ -22,8 +22,14 @@ The brief is incomplete on purpose and asks us to record each gap, how we resolv
 | G12 | "Characters that are odd": keep, clean or reject? | Keep everything except characters that cannot be stored | Changing what a user wrote is worse than storing something strange | Agreed |
 | G13 | Which time zone does an event belong to? | Start and end each store their own zone | The flight in the scenario may land in a different zone | Agreed |
 | G14 | Does cloud sync break "data stays on the machine"? | Warn if the data folder is inside OneDrive or on a network path, but allow it | The user may choose it, but should know. On many Windows machines Desktop and Documents are already in OneDrive | Agreed |
-| G15 | The real seed data was not supplied, only photos of its guide | Build M1 with our own examples and add the seed files when they arrive | Little in M1 depends on them | Open |
+| G15 | The seed data came as photos, and `settings-profiles.json` is cut off after the start of the third profile | M1's three files are typed into `tests/seed_m1.py` as far as they are visible. Allowed values that we cannot see, such as `tutor` settings or `weekly`, are our guess | Enough to test M1 | Open: real files needed for M2 |
 | G16 | Do commit names and emails count as personal data in the history? | Treat the email as personal and use a private "noreply" address for this repository | "Personal data must not appear in the repository or its history" | Open |
+| G26 | What names do LLM keys have in `.env`? | Our own, such as `LDA_OPENAI_API_KEY`, not the usual `OPENAI_API_KEY` | A key set up for another program is never used, or charged, by accident. Using the usual name gives a hint | Agreed |
+| G27 | Should a wrong setting stop the app, or be replaced by its default? | Stop, and show every mistake at once | A wrong value for a folder or a safety limit must not be guessed | Agreed |
+| G28 | `settings-utterances.txt` asks for settings in words: "undo that", "for the next hour", "starting Thursday", "only on Fridays", "switch to Deep Work mode" | M1 provides the settings and can save a whole profile at once. Understanding the words is M5. Undo needs the history from M2. Temporary and planned changes need the jobs from M4 | M1 has no assistant, database or scheduler | Proposed |
+| G29 | "Use the cheaper model" and "never use a cloud model for my work stuff" | `assistant.model_preference` covers the first. The second is a rule for M8, and needs a local model, which the brief does not mention | M1 makes no LLM calls | Proposed |
+| G30 | "Change my time zone to Singapore, but keep reminders in IST" | One time zone in M1. Reminders get their own in M4 if needed | There are no reminders yet | Proposed |
+| G31 | A long number can be a card, an order number or a phone number | In logs, hide them all (D21) | A log does not need them | Proposed |
 
 ## Seen early, to resolve in later milestones
 
